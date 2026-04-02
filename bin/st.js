@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+const fs = require("node:fs");
 const path = require("node:path");
 const process = require("node:process");
 const readline = require("node:readline");
@@ -11,11 +12,13 @@ const { extractTemplateVariables, fillTemplateVariables } = require("../src/temp
 const {
   STORAGE_FILE,
   addCommand,
+  createExportPayload,
   deleteCommand,
   importCommands,
   listCommands,
   markCommandUsed,
   mergeCommandCollections,
+  parseImportedCommands,
 } = require("../src/storage");
 
 function printHelp() {
@@ -27,6 +30,10 @@ Usage:
   st --del "git status"
   st --list
   st --project --list
+  st --export [file]
+  st --project --export project-commands.json
+  st --import backup.json
+  cat backup.json | st --project --import -
   st --pick
   st --learn [zsh|bash]
   st --init zsh
@@ -229,29 +236,29 @@ async function handlePick() {
 }
 
 function handleList(scope) {
+  const commands = getCommandsForScope(scope);
+  process.stdout.write(`${commands.map((entry) => entry.text).join("\n")}${commands.length ? "\n" : ""}`);
+}
+
+function getCommandsForScope(scope) {
   if (scope === "project") {
     const target = resolveStoreTarget("project", process.cwd(), {
       allowProjectFallback: true,
     });
-    const commands = target
+
+    return target
       ? listCommands(target.storeFile, {
           projectRoot: target.projectRoot,
           scope: "project",
         })
       : [];
-
-    process.stdout.write(`${commands.map((entry) => entry.text).join("\n")}${commands.length ? "\n" : ""}`);
-    return;
   }
 
   if (scope === "global") {
-    const commands = listCommands(STORAGE_FILE, { scope: "global" });
-    process.stdout.write(`${commands.map((entry) => entry.text).join("\n")}${commands.length ? "\n" : ""}`);
-    return;
+    return listCommands(STORAGE_FILE, { scope: "global" });
   }
 
-  const { commands } = collectCommands(process.cwd());
-  process.stdout.write(`${commands.map((entry) => entry.text).join("\n")}${commands.length ? "\n" : ""}`);
+  return collectCommands(process.cwd()).commands;
 }
 
 function handleAdd(commandText, scope) {
@@ -316,6 +323,57 @@ function handleLearn(scope, shellName, historyFile) {
   );
 }
 
+function readImportContent(sourcePath) {
+  if (sourcePath === "-") {
+    return fs.readFileSync(process.stdin.fd, "utf8");
+  }
+
+  return fs.readFileSync(path.resolve(process.cwd(), sourcePath), "utf8");
+}
+
+function handleExport(scope, outputFile) {
+  const normalizedScope = scope || "merged";
+  const commands = getCommandsForScope(normalizedScope);
+  const payload = createExportPayload(commands, {
+    scope: normalizedScope,
+  });
+  const content = `${JSON.stringify(payload, null, 2)}\n`;
+
+  if (outputFile && outputFile !== "-") {
+    const destination = path.resolve(process.cwd(), outputFile);
+    fs.writeFileSync(destination, content, "utf8");
+    process.stdout.write(`Exported ${payload.commands.length} commands to ${destination}\n`);
+    return;
+  }
+
+  process.stdout.write(content);
+}
+
+function handleImport(scope, inputFile) {
+  if (!inputFile) {
+    throw new Error("Missing import source. Use: st --import <file|->");
+  }
+
+  const target = resolveStoreTarget(scope || "global", process.cwd(), {
+    allowProjectFallback: true,
+  });
+
+  if (!target) {
+    throw new Error("Unable to resolve project store.");
+  }
+
+  const sourceLabel = inputFile === "-" ? "stdin" : path.resolve(process.cwd(), inputFile);
+  const rawContent = readImportContent(inputFile);
+  const commands = parseImportedCommands(rawContent, {
+    sourceLabel,
+  });
+  const result = importCommands(commands, target.storeFile);
+
+  process.stdout.write(
+    `Imported ${commands.length} commands into the ${target.label} store (${result.added} added, ${result.updated} updated).\n`,
+  );
+}
+
 async function main() {
   const parsed = parseCliArgs(process.argv.slice(2));
   const args = parsed.remaining;
@@ -335,6 +393,16 @@ async function main() {
 
     if (command === "--list") {
       handleList(scope || "merged");
+      return;
+    }
+
+    if (command === "--export") {
+      handleExport(scope, args[1]);
+      return;
+    }
+
+    if (command === "--import") {
+      handleImport(scope, args[1]);
       return;
     }
 

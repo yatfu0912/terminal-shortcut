@@ -5,6 +5,7 @@ const path = require("node:path");
 const STORAGE_DIR = process.env.ST_STORAGE_DIR || path.join(os.homedir(), ".config", "st");
 const STORAGE_FILE = process.env.ST_STORAGE_FILE || path.join(STORAGE_DIR, "commands.json");
 const STORE_VERSION = 2;
+const EXPORT_SCHEMA_VERSION = 1;
 
 function nowIso() {
   return new Date().toISOString();
@@ -69,6 +70,14 @@ function normalizeStore(store) {
   };
 }
 
+function parseJsonContent(content, sourceLabel) {
+  try {
+    return JSON.parse(content);
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${sourceLabel}: ${error.message}`);
+  }
+}
+
 function loadStore(storeFile = STORAGE_FILE) {
   if (!fs.existsSync(storeFile)) {
     return defaultStore();
@@ -80,7 +89,7 @@ function loadStore(storeFile = STORAGE_FILE) {
     return defaultStore();
   }
 
-  return normalizeStore(JSON.parse(raw));
+  return normalizeStore(parseJsonContent(raw, `store file ${storeFile}`));
 }
 
 function saveStore(store, storeFile = STORAGE_FILE) {
@@ -237,6 +246,33 @@ function importCommands(commands, storeFile = STORAGE_FILE) {
   };
 }
 
+function createExportPayload(commands, options = {}) {
+  return {
+    commands: commands.map(normalizeCommand).filter(Boolean),
+    exportedAt: options.exportedAt || nowIso(),
+    schemaVersion: EXPORT_SCHEMA_VERSION,
+    scope: options.scope || "merged",
+  };
+}
+
+function parseImportedCommands(input, options = {}) {
+  const sourceLabel = options.sourceLabel || "import data";
+  const payload = typeof input === "string" ? parseJsonContent(input, sourceLabel) : input;
+  const commands = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.commands)
+      ? payload.commands
+      : null;
+
+  if (!commands) {
+    throw new Error(
+      `Unsupported import format in ${sourceLabel}. Expected a command array or an object with a commands array.`,
+    );
+  }
+
+  return commands.map(normalizeCommand).filter(Boolean);
+}
+
 function markCommandUsed(text, storeFile = STORAGE_FILE) {
   const commandText = String(text || "").trim();
 
@@ -295,7 +331,9 @@ module.exports = {
   loadStore,
   markCommandUsed,
   mergeCommandCollections,
+  createExportPayload,
   normalizeStore,
+  parseImportedCommands,
   saveStore,
   sortCommands,
 };

@@ -3,6 +3,7 @@ const readline = require("node:readline");
 const { filterCommands } = require("./filter");
 const { hasTemplateVariables } = require("./template");
 
+const ELLIPSIS = "...";
 const MAX_VISIBLE_RESULTS = 8;
 
 function truncateLine(text, width) {
@@ -14,11 +15,27 @@ function truncateLine(text, width) {
     return text;
   }
 
-  if (width <= 1) {
+  if (width <= ELLIPSIS.length) {
     return text.slice(0, width);
   }
 
-  return `${text.slice(0, width - 1)}...`;
+  return `${text.slice(0, width - ELLIPSIS.length)}${ELLIPSIS}`;
+}
+
+function wrapSelection(selectedIndex, matchCount, delta) {
+  if (matchCount <= 0) {
+    return 0;
+  }
+
+  return (selectedIndex + delta + matchCount) % matchCount;
+}
+
+function clampSelection(selectedIndex, matchCount, delta) {
+  if (matchCount <= 0) {
+    return 0;
+  }
+
+  return Math.max(0, Math.min(matchCount - 1, selectedIndex + delta));
 }
 
 function formatCommandLabel(command, width) {
@@ -75,7 +92,8 @@ function renderPicker({ write, query, matches, selectedIndex }) {
     });
   }
 
-  write.write("\nType to filter. Enter selects. Esc cancels.\n");
+  write.write("\nArrows/Ctrl+N/P move. Enter selects. Esc cancels.\n");
+  write.write("Home/End/PageUp/PageDown jump. Ctrl+U clears query.\n");
 }
 
 function runPicker(commands, context = {}) {
@@ -160,18 +178,61 @@ function runPicker(commands, context = {}) {
         return;
       }
 
-      if (key?.name === "up") {
+      if (key?.ctrl && key?.name === "u") {
+        query = "";
+        selectedIndex = 0;
+        refresh();
+        return;
+      }
+
+      if (key?.name === "home") {
         if (matches.length > 0) {
-          selectedIndex = (selectedIndex - 1 + matches.length) % matches.length;
+          selectedIndex = 0;
           refresh();
         }
 
         return;
       }
 
-      if (key?.name === "down") {
+      if (key?.name === "end") {
         if (matches.length > 0) {
-          selectedIndex = (selectedIndex + 1) % matches.length;
+          selectedIndex = matches.length - 1;
+          refresh();
+        }
+
+        return;
+      }
+
+      if (key?.name === "pageup") {
+        if (matches.length > 0) {
+          selectedIndex = clampSelection(selectedIndex, matches.length, -MAX_VISIBLE_RESULTS);
+          refresh();
+        }
+
+        return;
+      }
+
+      if (key?.name === "pagedown") {
+        if (matches.length > 0) {
+          selectedIndex = clampSelection(selectedIndex, matches.length, MAX_VISIBLE_RESULTS);
+          refresh();
+        }
+
+        return;
+      }
+
+      if (key?.name === "up" || (key?.ctrl && (key?.name === "p" || key?.name === "k"))) {
+        if (matches.length > 0) {
+          selectedIndex = wrapSelection(selectedIndex, matches.length, -1);
+          refresh();
+        }
+
+        return;
+      }
+
+      if (key?.name === "down" || (key?.ctrl && (key?.name === "n" || key?.name === "j"))) {
+        if (matches.length > 0) {
+          selectedIndex = wrapSelection(selectedIndex, matches.length, 1);
           refresh();
         }
 
@@ -200,4 +261,7 @@ function runPicker(commands, context = {}) {
 
 module.exports = {
   runPicker,
+  clampSelection,
+  truncateLine,
+  wrapSelection,
 };

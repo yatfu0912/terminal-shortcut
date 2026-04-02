@@ -18,6 +18,7 @@ Shell history is noisy, aliases are rigid, and project scripts are often scatter
 - Rank results with context-aware scoring based on project type, current directory, recency, and usage count
 - Save template commands with variables such as `{{branch}}` or `{{service=api}}`
 - Learn commands from `zsh` or `bash` history to avoid manual cold start
+- Export or import command packs as portable JSON backups
 
 ## Requirements
 
@@ -59,6 +60,8 @@ st --add "git status"
 st --del "git status"
 st --list
 st --project --list
+st --export
+st --import backup.json
 st --pick
 st --help
 ```
@@ -72,6 +75,13 @@ st --help
 5. The selected command is inserted back into your `zsh` prompt
 
 Press `Esc` or `Ctrl+C` to cancel.
+
+Extra controls:
+
+- `Ctrl+N` / `Ctrl+P` also move selection
+- `Home` / `End` jump to the first or last result
+- `PageUp` / `PageDown` jump by one visible page
+- `Ctrl+U` clears the current query
 
 ### Global vs Project Store
 
@@ -113,6 +123,29 @@ st --project --list
 ```
 
 When you open the picker, `st` merges project and global commands and prefers project-relevant commands automatically.
+
+### Backup and Restore
+
+Export commands as JSON:
+
+```bash
+st --export
+st --global --export global-backup.json
+st --project --export project-commands.json
+```
+
+Import commands back into a store:
+
+```bash
+st --import global-backup.json
+cat project-commands.json | st --project --import -
+```
+
+Behavior:
+
+- `--export` defaults to the merged view unless you pass `--global` or `--project`
+- `--import` merges by command text instead of duplicating entries
+- Usage counts and timestamps are preserved when available
 
 ### Template Variables
 

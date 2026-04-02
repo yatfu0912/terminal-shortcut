@@ -6,11 +6,14 @@ const assert = require("node:assert/strict");
 
 const {
   addCommand,
+  createExportPayload,
   deleteCommand,
   importCommands,
   listCommands,
+  loadStore,
   markCommandUsed,
   mergeCommandCollections,
+  parseImportedCommands,
 } = require("../src/storage");
 
 function makeStoreFile() {
@@ -135,4 +138,32 @@ test("mergeCommandCollections prefers project entries for duplicate commands", (
       },
     ],
   );
+});
+
+test("loadStore reports invalid JSON with the store path", () => {
+  const storeFile = makeStoreFile();
+  fs.writeFileSync(storeFile, "{not valid json}\n");
+
+  assert.throws(() => loadStore(storeFile), {
+    message: new RegExp(`Invalid JSON in store file ${storeFile}`),
+  });
+});
+
+test("parseImportedCommands accepts export payloads and normalizes entries", () => {
+  const payload = createExportPayload([
+    {
+      text: " npm test ",
+      useCount: 3,
+    },
+  ]);
+
+  assert.deepEqual(parseImportedCommands(JSON.stringify(payload)), [
+    {
+      createdAt: payload.commands[0].createdAt,
+      lastUsedAt: null,
+      source: "manual",
+      text: "npm test",
+      useCount: 3,
+    },
+  ]);
 });

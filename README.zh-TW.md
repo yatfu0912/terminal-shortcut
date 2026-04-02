@@ -18,6 +18,7 @@ shell history 很吵，alias 太死，專案指令又常散落在不同地方。
 - 依照專案類型、目前目錄、最近使用時間與使用次數進行 context-aware ranking
 - 支援模板命令，例如 `{{branch}}` 或 `{{service=api}}`
 - 可從 `zsh` 或 `bash` history 學習高頻命令，減少手動建立資料庫的成本
+- 可把命令庫匯出或匯入為可攜式 JSON 備份
 
 ## 環境需求
 
@@ -59,6 +60,8 @@ st --add "git status"
 st --del "git status"
 st --list
 st --project --list
+st --export
+st --import backup.json
 st --pick
 st --help
 ```
@@ -72,6 +75,13 @@ st --help
 5. 選中的命令會回到 `zsh` prompt
 
 按 `Esc` 或 `Ctrl+C` 可取消。
+
+額外操作：
+
+- `Ctrl+N` / `Ctrl+P` 也可切換選項
+- `Home` / `End` 可跳到第一筆或最後一筆
+- `PageUp` / `PageDown` 可整頁跳動
+- `Ctrl+U` 可清空目前查詢
 
 ### 全域與專案命令庫
 
@@ -113,6 +123,29 @@ st --project --list
 ```
 
 當你開啟 picker 時，`st` 會自動合併全域與專案命令，並優先顯示與目前專案更相關的結果。
+
+### 備份與還原
+
+把命令匯出成 JSON：
+
+```bash
+st --export
+st --global --export global-backup.json
+st --project --export project-commands.json
+```
+
+把命令匯回指定命令庫：
+
+```bash
+st --import global-backup.json
+cat project-commands.json | st --project --import -
+```
+
+行為說明：
+
+- `--export` 預設匯出合併後的結果，可搭配 `--global` 或 `--project`
+- `--import` 會依照 command text 合併，不會重複新增相同命令
+- 若資料中有使用次數與時間戳記，會一併保留
 
 ### Template Variables
 
