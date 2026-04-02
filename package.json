@@ -1,0 +1,12 @@
+{
+  "name": "terminal-shortcut",
+  "version": "0.1.0",
+  "description": "A searchable terminal shortcut picker for common commands.",
+  "bin": {
+    "st": "./bin/st.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT"
+}

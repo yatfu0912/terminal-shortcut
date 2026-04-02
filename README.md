@@ -1,0 +1,189 @@
+# terminal-shortcut
+
+English | [繁體中文](./README.zh-TW.md)
+
+`terminal-shortcut` is a lightweight terminal command picker for recurring commands.
+You save commands once, press `st`, search with the keyboard, and send the selected command back to your shell prompt for review or execution.
+
+## Why This Exists
+
+Shell history is noisy, aliases are rigid, and project scripts are often scattered.
+`terminal-shortcut` gives you a searchable command palette for the terminal, with project awareness and reusable command templates.
+
+## Features
+
+- Search and pick saved commands with an interactive TTY picker
+- Insert the selected command back into your `zsh` prompt instead of running it immediately
+- Keep both a global command store and a project-local `.st.json` command pack
+- Rank results with context-aware scoring based on project type, current directory, recency, and usage count
+- Save template commands with variables such as `{{branch}}` or `{{service=api}}`
+- Learn commands from `zsh` or `bash` history to avoid manual cold start
+
+## Requirements
+
+- Node.js with npm
+- `zsh` if you want prompt insertion
+
+Without shell integration, `st --pick` still works, but it prints the selected command to stdout instead of inserting it into the prompt.
+
+## Installation
+
+From the project directory:
+
+```bash
+npm link
+```
+
+Add shell integration to `~/.zshrc`:
+
+```bash
+echo 'eval "$(st --init zsh)"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+## Quick Start
+
+```bash
+st --add "git status"
+st --add "npm test"
+st --project --add "npm run dev"
+st
+```
+
+## Usage
+
+### Basic Commands
+
+```bash
+st --add "git status"
+st --del "git status"
+st --list
+st --project --list
+st --pick
+st --help
+```
+
+### Interactive Picker
+
+1. Run `st`
+2. Type to filter commands
+3. Use the arrow keys to move
+4. Press `Enter` to select
+5. The selected command is inserted back into your `zsh` prompt
+
+Press `Esc` or `Ctrl+C` to cancel.
+
+### Global vs Project Store
+
+Global commands are stored in:
+
+```text
+~/.config/st/commands.json
+```
+
+Project commands are stored in:
+
+```text
+<project-root>/.st.json
+```
+
+The project root is detected from the nearest parent directory that contains one of these markers:
+
+- `.st.json`
+- `.git`
+- `package.json`
+- `pyproject.toml`
+- `requirements.txt`
+- `go.mod`
+- `Cargo.toml`
+- `Makefile`
+- `justfile`
+- `docker-compose.yml`
+- `docker-compose.yaml`
+- `compose.yml`
+- `compose.yaml`
+
+Examples:
+
+```bash
+st --add "git status"
+st --project --add "docker compose up -d"
+st --global --list
+st --project --list
+```
+
+When you open the picker, `st` merges project and global commands and prefers project-relevant commands automatically.
+
+### Template Variables
+
+You can save reusable commands with placeholders:
+
+```bash
+st --add "git checkout {{branch=main}}"
+st --project --add "docker logs {{service=api}} --tail {{lines=100}}"
+```
+
+When you select a template command, `st` prompts for each variable before sending the final command back to the shell.
+
+Rules:
+
+- Variable syntax is `{{name}}` or `{{name=default}}`
+- Variable names must start with a letter
+- Repeated variables are prompted once and reused
+
+### Learn From History
+
+Import frequently used commands from shell history:
+
+```bash
+st --learn
+st --learn zsh
+st --learn bash
+st --learn zsh --history-file ~/.zsh_history
+st --project --learn
+```
+
+Behavior:
+
+- `zsh` is the default shell if `SHELL` is not `zsh` or `bash`
+- Only commands that appear at least twice are imported
+- `st` commands are skipped during learning
+- Imported commands are marked as `history` entries and keep usage statistics
+
+## Ranking Behavior
+
+`terminal-shortcut` does not rank commands by text match alone.
+It also considers:
+
+- Whether the command belongs to the active project store
+- Whether the current project looks like Node, Python, Go, Rust, Docker, Make, or Just
+- Whether command tokens match the current project name or subdirectory
+- How often you used the command
+- How recently you used the command
+
+This means `npm`, `docker`, or `pytest` commands tend to rise automatically in the right project context even before you type a long query.
+
+## Environment Variables
+
+- `ST_STORAGE_DIR`
+- `ST_STORAGE_FILE`
+
+Use these when you want to override the global storage location.
+
+## Limitations
+
+- Prompt insertion is currently implemented for `zsh` only
+- The interactive picker requires a TTY
+- History learning currently supports `zsh` and `bash`
+
+## Development
+
+Run tests:
+
+```bash
+npm test
+```
+
+## License
+
+MIT
