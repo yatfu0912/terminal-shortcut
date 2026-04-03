@@ -6,6 +6,7 @@ const process = require("node:process");
 const readline = require("node:readline");
 
 const { buildRankContext, resolveProjectStoreFile } = require("../src/context");
+const { addDirectory, deleteDirectory, listDirectories, markDirectoryUsed } = require("../src/directories");
 const { aggregateHistoryEntries, detectShell, loadHistoryEntries } = require("../src/history");
 const { runPicker } = require("../src/picker");
 const { extractTemplateVariables, fillTemplateVariables } = require("../src/template");
@@ -26,6 +27,7 @@ function printHelp() {
 
 Usage:
   st --add "git status"
+  st --add -d ~/projects/my-app
   st --project --add "npm run dev"
   st --del "git status"
   st --list
@@ -46,6 +48,11 @@ Scope:
 Templates:
   Save commands with variables, for example:
     st --add "git checkout {{branch=main}}"
+
+Directories:
+  st --add -d /path/to/dir    Save a directory
+  st --add -d current         Save current directory
+  st --cd                     Pick and navigate to saved directory
 
 Storage:
   Global:  ${STORAGE_FILE}
@@ -374,6 +381,23 @@ function handleImport(scope, inputFile) {
   );
 }
 
+function handleAddDirectory(dirPath) {
+  if (!dirPath) {
+    throw new Error("Missing directory path. Use: st --add -d <path>");
+  }
+
+  try {
+    const result = addDirectory(dirPath);
+    process.stdout.write(
+      result.added
+        ? `Added directory: ${result.directory.path}\n`
+        : `Already exists: ${result.directory.path}\n`,
+    );
+  } catch (error) {
+    throw new Error(`Failed to add directory: ${error.message}`);
+  }
+}
+
 async function main() {
   const parsed = parseCliArgs(process.argv.slice(2));
   const args = parsed.remaining;
@@ -407,6 +431,13 @@ async function main() {
     }
 
     if (command === "--add") {
+      const nextArg = args[1];
+
+      if (nextArg === "-d") {
+        handleAddDirectory(args[2]);
+        return;
+      }
+
       handleAdd(commandTextFromArgs(args.slice(1)), scope);
       return;
     }
