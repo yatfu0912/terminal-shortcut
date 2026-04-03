@@ -210,6 +210,21 @@ st --tree ~/projects/my-app 2
 
 The tree command shows the directory structure with configurable depth (default: 2).
 
+## UI Theme
+
+terminal-shortcut features a cyberpunk-inspired interface with:
+
+- **Muted neon colors** - Desaturated teal, purple, and amber for comfortable viewing
+- **ASCII art borders** - Decorative headers and dividers
+- **Color-coded commands** - Visual hierarchy by command type:
+  - Teal: Project-scoped commands
+  - Purple: Template commands with variables
+  - Amber: Learned commands from history
+  - White: Standard commands
+- **Styled feedback** - Colored success/error messages with symbols
+
+The theme uses 256-color ANSI codes for terminal compatibility.
+
 ### Learn From History
 
 Import frequently used commands from shell history:
@@ -228,6 +243,16 @@ Behavior:
 - Only commands that appear at least twice are imported
 - `st` commands are skipped during learning
 - Imported commands are marked as `history` entries and keep usage statistics
+
+## Screenshots
+
+The picker interface features:
+- ASCII art header with tool branding
+- Color-coded command list with visual hierarchy
+- Styled keyboard shortcuts in footer
+- Reverse video selection highlight
+
+Run `st --pick` or just `st` to see the interface.
 
 ## Ranking Behavior
 
