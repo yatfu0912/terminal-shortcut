@@ -96,12 +96,13 @@ function renderPicker({ write, query, matches, selectedIndex }) {
   write.write("Home/End/PageUp/PageDown jump. Ctrl+U clears query.\n");
 }
 
-function runPicker(commands, context = {}) {
+function runPicker(commands, context = {}, options = {}) {
   if (!process.stdin.isTTY || !process.stderr.isTTY) {
     throw new Error("Interactive picker requires a TTY.");
   }
 
   return new Promise((resolve, reject) => {
+    const onDelete = options.onDelete || null;
     let query = "";
     let matches = filterCommands(commands, query, context);
     let selectedIndex = 0;
@@ -150,7 +151,7 @@ function runPicker(commands, context = {}) {
       });
     }
 
-    function onKeypress(char, key) {
+    async function onKeypress(char, key) {
       if (key?.sequence === "\u0003") {
         finish(() => {
           const error = new Error("Interrupted");
@@ -168,6 +169,38 @@ function runPicker(commands, context = {}) {
       if (key?.name === "return") {
         const selected = matches[selectedIndex];
         finish(() => resolve(selected || null));
+        return;
+      }
+
+      if (key?.name === "delete") {
+        if (onDelete && matches.length > 0) {
+          const selectedCommand = matches[selectedIndex];
+
+          try {
+            const deleted = await onDelete(selectedCommand);
+
+            if (deleted) {
+              const commandIndex = commands.findIndex(
+                cmd => cmd.text === selectedCommand.text &&
+                       cmd.storeFile === selectedCommand.storeFile
+              );
+
+              if (commandIndex !== -1) {
+                commands = commands.filter((_, i) => i !== commandIndex);
+              }
+
+              matches = filterCommands(commands, query, context);
+              if (selectedIndex >= matches.length) {
+                selectedIndex = Math.max(0, matches.length - 1);
+              }
+
+              refresh();
+            }
+          } catch (error) {
+            stderr.write(`\n\x1b[31mError deleting: ${error.message}\x1b[0m\n`);
+            setTimeout(() => refresh(), 1500);
+          }
+        }
         return;
       }
 
