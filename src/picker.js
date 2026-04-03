@@ -2,6 +2,7 @@ const readline = require("node:readline");
 
 const { filterCommands } = require("./filter");
 const { hasTemplateVariables } = require("./template");
+const { colorize, getCommandColor, getHeader, getFooter, colors } = require("./theme");
 
 const ELLIPSIS = "...";
 const MAX_VISIBLE_RESULTS = 8;
@@ -42,19 +43,23 @@ function formatCommandLabel(command, width) {
   const badges = [];
 
   if (command.scope === "project") {
-    badges.push("project");
+    badges.push(colorize("project", colors.gray));
   }
 
   if (hasTemplateVariables(command.text)) {
-    badges.push("template");
+    badges.push(colorize("template", colors.gray));
   }
 
   if (command.source === "history") {
-    badges.push("learned");
+    badges.push(colorize("learned", colors.gray));
   }
 
+  const commandColor = getCommandColor(command);
+  const coloredText = colorize(command.text, commandColor);
   const suffix = badges.length > 0 ? ` [${badges.join(", ")}]` : "";
-  return truncateLine(`${command.text}${suffix}`, width);
+  const fullText = `${coloredText}${suffix}`;
+
+  return truncateLine(fullText, width);
 }
 
 function renderPicker({ write, query, matches, selectedIndex }) {
@@ -71,16 +76,16 @@ function renderPicker({ write, query, matches, selectedIndex }) {
 
   write.write("\x1b[?25l");
   write.write("\x1b[H\x1b[2J");
-  write.write("st command picker\n");
-  write.write(`${truncateLine(`Search: ${query}`, width)}\n`);
-  write.write(`${"-".repeat(Math.min(width, 50))}\n`);
+  write.write(`${getHeader()}\n`);
+  write.write(`${colorize("Search:", colors.teal)} ${colorize(query || "(type to filter)", colors.gray)}\n`);
+  write.write(`${colorize("─".repeat(Math.min(width, 50)), colors.teal)}\n`);
 
   if (visibleMatches.length === 0) {
-    write.write("  No matching commands\n");
+    write.write(`  ${colorize("No matching commands", colors.gray)}\n`);
   } else {
     visibleMatches.forEach((command, index) => {
       const actualIndex = windowStart + index;
-      const pointer = actualIndex === selectedIndex ? ">" : " ";
+      const pointer = actualIndex === selectedIndex ? colorize("▸", colors.amber) : " ";
       const line = formatCommandLabel(command, Math.max(10, width - 3));
 
       if (actualIndex === selectedIndex) {
@@ -92,8 +97,7 @@ function renderPicker({ write, query, matches, selectedIndex }) {
     });
   }
 
-  write.write("\nArrows/Ctrl+N/P move. Enter selects. Esc cancels.\n");
-  write.write("Home/End/PageUp/PageDown jump. Ctrl+U clears query.\n");
+  write.write(getFooter());
 }
 
 function runPicker(commands, context = {}, options = {}) {
@@ -297,4 +301,6 @@ module.exports = {
   clampSelection,
   truncateLine,
   wrapSelection,
+  formatCommandLabel,
+  renderPicker,
 };
