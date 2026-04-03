@@ -97,7 +97,7 @@ function formatCommandLabel(command, width) {
   return truncateLine(fullText, width);
 }
 
-function renderPicker({ write, query, matches, selectedIndex }) {
+function renderPicker({ write, query, matches, selectedIndex, markedItems }) {
   const columns = write.columns || process.stderr.columns || 80;
   const width = Math.max(20, columns - 2);
   const windowStart = Math.max(
@@ -120,15 +120,17 @@ function renderPicker({ write, query, matches, selectedIndex }) {
   } else {
     visibleMatches.forEach((command, index) => {
       const actualIndex = windowStart + index;
+      const isMarked = markedItems && markedItems.has(actualIndex);
+      const checkbox = isMarked ? colorize("☑", colors.teal) : "☐";
       const pointer = actualIndex === selectedIndex ? colorize("▸", colors.amber) : " ";
-      const line = formatCommandLabel(command, Math.max(10, width - 3));
+      const line = formatCommandLabel(command, Math.max(10, width - 5));
 
       if (actualIndex === selectedIndex) {
-        write.write(`\x1b[7m${pointer} ${line}\x1b[0m\n`);
+        write.write(`\x1b[7m${pointer}${checkbox} ${line}\x1b[0m\n`);
         return;
       }
 
-      write.write(`${pointer} ${line}\n`);
+      write.write(`${pointer}${checkbox} ${line}\n`);
     });
   }
 
@@ -145,6 +147,7 @@ function runPicker(commands, context = {}, options = {}) {
     let query = "";
     let matches = filterCommands(commands, query, context);
     let selectedIndex = 0;
+    let markedItems = new Set();
 
     const stdin = process.stdin;
     const stderr = process.stderr;
@@ -187,6 +190,7 @@ function runPicker(commands, context = {}, options = {}) {
         query,
         matches,
         selectedIndex,
+        markedItems,
       });
     }
 
@@ -211,30 +215,49 @@ function runPicker(commands, context = {}, options = {}) {
         return;
       }
 
+      if (key?.name === "space") {
+        if (matches.length > 0) {
+          if (markedItems.has(selectedIndex)) {
+            markedItems.delete(selectedIndex);
+          } else {
+            markedItems.add(selectedIndex);
+          }
+          refresh();
+        }
+        return;
+      }
+
       if (key?.name === "delete") {
-        if (onDelete && matches.length > 0) {
-          const selectedCommand = matches[selectedIndex];
+        if (onDelete && markedItems.size > 0) {
+          const itemsToDelete = [];
+          for (const index of markedItems) {
+            if (index < matches.length) {
+              itemsToDelete.push(matches[index]);
+            }
+          }
 
           try {
-            const deleted = await onDelete(selectedCommand);
+            for (const item of itemsToDelete) {
+              const deleted = await onDelete(item);
+              if (deleted) {
+                const commandIndex = commands.findIndex(
+                  cmd => cmd.text === item.text &&
+                         cmd.storeFile === item.storeFile
+                );
 
-            if (deleted) {
-              const commandIndex = commands.findIndex(
-                cmd => cmd.text === selectedCommand.text &&
-                       cmd.storeFile === selectedCommand.storeFile
-              );
-
-              if (commandIndex !== -1) {
-                commands = commands.filter((_, i) => i !== commandIndex);
+                if (commandIndex !== -1) {
+                  commands = commands.filter((_, i) => i !== commandIndex);
+                }
               }
-
-              matches = filterCommands(commands, query, context);
-              if (selectedIndex >= matches.length) {
-                selectedIndex = Math.max(0, matches.length - 1);
-              }
-
-              refresh();
             }
+
+            markedItems.clear();
+            matches = filterCommands(commands, query, context);
+            if (selectedIndex >= matches.length) {
+              selectedIndex = Math.max(0, matches.length - 1);
+            }
+
+            refresh();
           } catch (error) {
             stderr.write(`\n\x1b[31mError deleting: ${error.message}\x1b[0m\n`);
             setTimeout(() => refresh(), 1500);
