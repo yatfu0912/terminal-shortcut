@@ -83,3 +83,10 @@ test("cli project export writes a portable JSON file", () => {
   assert.equal(payload.scope, "project");
   assert.deepEqual(payload.commands.map((entry) => entry.text), ["npm run dev"]);
 });
+
+test("cli help displays colored text", () => {
+  const workspace = makeWorkspace();
+  const result = runCli(["--help"], workspace);
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /\x1b\[38;5;/, "expected stdout to contain ANSI color codes");
+});

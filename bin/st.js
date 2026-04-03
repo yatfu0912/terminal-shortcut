@@ -11,6 +11,7 @@ const { addDirectory, deleteDirectory, listDirectories, markDirectoryUsed } = re
 const { aggregateHistoryEntries, detectShell, loadHistoryEntries } = require("../src/history");
 const { runPicker } = require("../src/picker");
 const { extractTemplateVariables, fillTemplateVariables } = require("../src/template");
+const { colorize, colors } = require("../src/theme");
 const {
   STORAGE_FILE,
   addCommand,
@@ -24,44 +25,49 @@ const {
 } = require("../src/storage");
 
 function printHelp() {
-  process.stdout.write(`st - terminal shortcut picker
+  const header = colorize("ST - TERMINAL SHORTCUT", colors.teal);
+  const section = (title) => colorize(title, colors.purple);
+  const command = (cmd) => colorize(cmd, colors.amber);
+  const desc = (text) => colorize(text, colors.gray);
 
-Usage:
-  st --add "git status"
-  st --add -d ~/projects/my-app
-  st --project --add "npm run dev"
-  st --del "git status"
-  st --list
-  st --project --list
-  st --export [file]
-  st --project --export project-commands.json
-  st --import backup.json
-  cat backup.json | st --project --import -
-  st --pick
-  st --learn [zsh|bash]
-  st --init zsh
-  st --help
+  process.stdout.write(`${header}
 
-Scope:
-  --project  Read/write .st.json in the nearest project root
-  --global   Force the global store (default for --add/--del/--learn)
+${section("Usage:")}
+  ${command("st --add")} ${desc('"git status"')}
+  ${command("st --add -d")} ${desc("~/projects/my-app")}
+  ${command("st --project --add")} ${desc('"npm run dev"')}
+  ${command("st --del")} ${desc('"git status"')}
+  ${command("st --list")}
+  ${command("st --project --list")}
+  ${command("st --export")} ${desc("[file]")}
+  ${command("st --project --export")} ${desc("project-commands.json")}
+  ${command("st --import")} ${desc("backup.json")}
+  ${command("cat backup.json | st --project --import -")}
+  ${command("st --pick")}
+  ${command("st --learn")} ${desc("[zsh|bash]")}
+  ${command("st --init")} ${desc("zsh")}
+  ${command("st --help")}
 
-Templates:
-  Save commands with variables, for example:
-    st --add "git checkout {{branch=main}}"
+${section("Scope:")}
+  ${command("--project")}  ${desc("Read/write .st.json in the nearest project root")}
+  ${command("--global")}   ${desc("Force the global store (default for --add/--del/--learn)")}
 
-Directories:
-  st --add -d /path/to/dir    Save a directory
-  st --add -d current         Save current directory
-  st --cd                     Pick and navigate to saved directory
+${section("Templates:")}
+  ${desc("Save commands with variables, for example:")}
+    ${command('st --add "git checkout {{branch=main}}"')}
 
-Tree:
-  st --tree                   Show directory tree (unlimited depth)
-  st --tree 2                 Show directory tree (2 levels)
+${section("Directories:")}
+  ${command("st --add -d /path/to/dir")}    ${desc("Save a directory")}
+  ${command("st --add -d current")}         ${desc("Save current directory")}
+  ${command("st --cd")}                     ${desc("Pick and navigate to saved directory")}
 
-Storage:
-  Global:  ${STORAGE_FILE}
-  Project: <project-root>/.st.json
+${section("Tree:")}
+  ${command("st --tree")}                   ${desc("Show directory tree (unlimited depth)")}
+  ${command("st --tree 2")}                 ${desc("Show directory tree (2 levels)")}
+
+${section("Storage:")}
+  ${desc("Global:")}  ${STORAGE_FILE}
+  ${desc("Project:")} <project-root>/.st.json
 `);
 }
 
@@ -238,7 +244,7 @@ async function handlePick() {
   const { commands, rankContext } = collectCommands(process.cwd());
 
   if (commands.length === 0) {
-    process.stderr.write("No saved commands. Use st --add \"some command\" first.\n");
+    process.stderr.write(`${colorize("No saved commands.", colors.red)} Use ${colorize("st --add", colors.amber)} first.\n`);
     process.exitCode = 1;
     return;
   }
@@ -296,8 +302,8 @@ function handleAdd(commandText, scope) {
 
   process.stdout.write(
     result.added
-      ? `Added (${target.label}): ${result.command.text}\n`
-      : `Already exists (${target.label}): ${result.command.text}\n`,
+      ? `${colorize("✓", colors.teal)} Added (${target.label}): ${colorize(result.command.text, colors.white)}\n`
+      : `${colorize("○", colors.gray)} Already exists (${target.label}): ${colorize(result.command.text, colors.white)}\n`,
   );
 }
 
@@ -311,7 +317,11 @@ function handleDelete(commandText, scope) {
   }
 
   const removed = deleteCommand(commandText, target.storeFile);
-  process.stdout.write(removed ? `Deleted (${target.label}): ${commandText}\n` : `Not found (${target.label}): ${commandText}\n`);
+  process.stdout.write(
+    removed
+      ? `${colorize("✓", colors.teal)} Deleted (${target.label}): ${colorize(commandText, colors.white)}\n`
+      : `${colorize("✗", colors.red)} Not found (${target.label}): ${colorize(commandText, colors.white)}\n`,
+  );
   process.exitCode = removed ? 0 : 1;
 }
 
@@ -402,8 +412,8 @@ function handleAddDirectory(dirPath) {
     const result = addDirectory(dirPath);
     process.stdout.write(
       result.added
-        ? `Added directory: ${result.directory.path}\n`
-        : `Already exists: ${result.directory.path}\n`,
+        ? `${colorize("✓", colors.teal)} Added directory: ${colorize(result.directory.path, colors.white)}\n`
+        : `${colorize("○", colors.gray)} Already exists: ${colorize(result.directory.path, colors.white)}\n`,
     );
   } catch (error) {
     throw new Error(`Failed to add directory: ${error.message}`);
@@ -414,7 +424,7 @@ async function handleCd() {
   const directories = listDirectories();
 
   if (directories.length === 0) {
-    process.stderr.write("No saved directories. Use st --add -d <path> first.\n");
+    process.stderr.write(`${colorize("No saved directories.", colors.red)} Use ${colorize("st --add -d <path>", colors.amber)} first.\n`);
     process.exitCode = 1;
     return;
   }
@@ -432,7 +442,7 @@ async function handleCd() {
   const onDelete = async (item) => {
     const deleted = deleteDirectory(item.text);
     if (deleted) {
-      process.stderr.write(`Deleted: ${item.text}\n`);
+      process.stderr.write(`${colorize("✓", colors.teal)} Deleted: ${colorize(item.text, colors.white)}\n`);
     }
     return deleted;
   };
@@ -552,7 +562,7 @@ async function main() {
       return;
     }
 
-    process.stderr.write(`${error.message}\n`);
+    process.stderr.write(`${colorize("✗", colors.red)} ${error.message}\n`);
     process.exitCode = 1;
   }
 }
