@@ -249,7 +249,15 @@ async function handlePick() {
     return;
   }
 
-  const selected = await runPicker(commands, rankContext);
+  const onDelete = async (item) => {
+    const deleted = deleteCommand(item.text, item.storeFile);
+    if (deleted) {
+      process.stderr.write(`${colorize("✓", colors.teal)} Deleted: ${colorize(item.text, colors.white)}\n`);
+    }
+    return deleted;
+  };
+
+  const selected = await runPicker(commands, rankContext, { onDelete });
 
   if (!selected) {
     return;
