@@ -15,6 +15,10 @@ function colorize(text, color) {
   return `${color}${text}${colors.reset}`;
 }
 
+function stripAnsi(text) {
+  return text.replace(/\x1b\[[0-9;]*m/g, "");
+}
+
 function getHeader() {
   const border = colorize("╔═══════════════════════════════════════╗", colors.teal);
   const title = `${colorize("║", colors.teal)}  ${colorize("ST", colors.purple)} ${colorize("▸", colors.amber)} TERMINAL SHORTCUT         ${colorize("║", colors.teal)}`;
@@ -50,6 +54,7 @@ function getFooter() {
 module.exports = {
   colors,
   colorize,
+  stripAnsi,
   getHeader,
   getCommandColor,
   getFooter,

@@ -1,6 +1,6 @@
 const { test, describe } = require("node:test");
 const assert = require("node:assert");
-const { colors, colorize, getHeader, getCommandColor, getFooter } = require("../src/theme");
+const { colors, colorize, stripAnsi, getHeader, getCommandColor, getFooter } = require("../src/theme");
 
 describe("colors", () => {
   test("should export muted cyberpunk palette", () => {
@@ -22,6 +22,26 @@ describe("colorize", () => {
   test("should handle empty text", () => {
     const result = colorize("", colors.purple);
     assert.strictEqual(result, "\x1b[38;5;141m\x1b[0m");
+  });
+});
+
+describe("stripAnsi", () => {
+  test("should remove ANSI escape codes from text", () => {
+    const coloredText = "\x1b[38;5;80mhello\x1b[0m";
+    const result = stripAnsi(coloredText);
+    assert.strictEqual(result, "hello");
+  });
+
+  test("should handle text with multiple ANSI codes", () => {
+    const coloredText = "\x1b[38;5;80mhello\x1b[0m \x1b[38;5;141mworld\x1b[0m";
+    const result = stripAnsi(coloredText);
+    assert.strictEqual(result, "hello world");
+  });
+
+  test("should return plain text unchanged", () => {
+    const plainText = "hello world";
+    const result = stripAnsi(plainText);
+    assert.strictEqual(result, "hello world");
   });
 });
 

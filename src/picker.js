@@ -2,7 +2,7 @@ const readline = require("node:readline");
 
 const { filterCommands } = require("./filter");
 const { hasTemplateVariables } = require("./template");
-const { colorize, getCommandColor, getHeader, getFooter, colors } = require("./theme");
+const { colorize, getCommandColor, getHeader, getFooter, colors, stripAnsi } = require("./theme");
 
 const ELLIPSIS = "...";
 const MAX_VISIBLE_RESULTS = 8;
@@ -12,15 +12,50 @@ function truncateLine(text, width) {
     return "";
   }
 
-  if (text.length <= width) {
+  const visibleText = stripAnsi(text);
+
+  if (visibleText.length <= width) {
     return text;
   }
 
   if (width <= ELLIPSIS.length) {
-    return text.slice(0, width);
+    return visibleText.slice(0, width);
   }
 
-  return `${text.slice(0, width - ELLIPSIS.length)}${ELLIPSIS}`;
+  const targetLength = width - ELLIPSIS.length;
+  let currentLength = 0;
+  let result = "";
+
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+
+    if (char === "\x1b") {
+      let escapeSeq = char;
+      i++;
+
+      while (i < text.length && text[i] !== "m") {
+        escapeSeq += text[i];
+        i++;
+      }
+
+      if (i < text.length) {
+        escapeSeq += text[i];
+      }
+
+      result += escapeSeq;
+      continue;
+    }
+
+    if (currentLength >= targetLength) {
+      break;
+    }
+
+    result += char;
+    currentLength++;
+  }
+
+  const hasResetCode = text.includes(colors.reset);
+  return hasResetCode ? `${result}${ELLIPSIS}${colors.reset}` : `${result}${ELLIPSIS}`;
 }
 
 function wrapSelection(selectedIndex, matchCount, delta) {
