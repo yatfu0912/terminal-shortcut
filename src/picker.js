@@ -227,7 +227,7 @@ function runPicker(commands, context = {}, options = {}) {
         return;
       }
 
-      if (key?.name === "delete") {
+      if (key?.name === "delete" || (key?.name === "backspace" && key?.shift)) {
         if (onDelete && markedItems.size > 0) {
           const itemsToDelete = [];
           for (const index of markedItems) {
@@ -266,7 +266,7 @@ function runPicker(commands, context = {}, options = {}) {
         return;
       }
 
-      if (key?.name === "backspace") {
+      if (key?.name === "backspace" && !key?.shift) {
         query = query.slice(0, -1);
         selectedIndex = 0;
         refresh();

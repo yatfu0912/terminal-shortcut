@@ -46,7 +46,7 @@ function getCommandColor(command) {
 
 function getFooter() {
   const line1 = `${colorize("↑↓", colors.teal)} ${colorize("Ctrl+N/P", colors.gray)} move  ${colorize("Space", colors.teal)} mark  ${colorize("Enter", colors.teal)} select  ${colorize("Esc", colors.teal)} cancel`;
-  const line2 = `${colorize("Home/End", colors.gray)} jump  ${colorize("PgUp/PgDn", colors.gray)} page  ${colorize("Ctrl+U", colors.gray)} clear  ${colorize("Del", colors.red)} delete marked`;
+  const line2 = `${colorize("Home/End", colors.gray)} jump  ${colorize("PgUp/PgDn", colors.gray)} page  ${colorize("Ctrl+U", colors.gray)} clear  ${colorize("Fn+Backspace", colors.red)} delete marked`;
 
   return `\n${line1}\n${line2}`;
 }
