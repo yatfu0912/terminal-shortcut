@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const process = require("node:process");
 const readline = require("node:readline");
-const tree = require("tree-node-cli");
+const { tree } = require("tree-node-cli");
 
 const { buildRankContext, resolveProjectStoreFile } = require("../src/context");
 const { addDirectory, deleteDirectory, listDirectories, markDirectoryUsed } = require("../src/directories");
@@ -54,6 +54,10 @@ Directories:
   st --add -d /path/to/dir    Save a directory
   st --add -d current         Save current directory
   st --cd                     Pick and navigate to saved directory
+
+Tree:
+  st --tree                   Show directory tree (unlimited depth)
+  st --tree 2                 Show directory tree (2 levels)
 
 Storage:
   Global:  ${STORAGE_FILE}
