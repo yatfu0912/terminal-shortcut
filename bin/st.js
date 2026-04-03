@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const process = require("node:process");
 const readline = require("node:readline");
+const tree = require("tree-node-cli");
 
 const { buildRankContext, resolveProjectStoreFile } = require("../src/context");
 const { addDirectory, deleteDirectory, listDirectories, markDirectoryUsed } = require("../src/directories");
@@ -442,6 +443,24 @@ async function handleCd() {
   process.stdout.write(`${selected.text}\n`);
 }
 
+function handleTree(depthArg) {
+  const cwd = process.cwd();
+  const options = {
+    allFiles: true,
+  };
+
+  if (depthArg) {
+    const depth = parseInt(depthArg, 10);
+    if (Number.isNaN(depth) || depth < 1) {
+      throw new Error(`Invalid depth: ${depthArg}. Must be a positive integer.`);
+    }
+    options.maxDepth = depth;
+  }
+
+  const output = tree(cwd, options);
+  process.stdout.write(`${output}\n`);
+}
+
 async function main() {
   const parsed = parseCliArgs(process.argv.slice(2));
   const args = parsed.remaining;
@@ -498,6 +517,11 @@ async function main() {
 
     if (command === "--cd") {
       await handleCd();
+      return;
+    }
+
+    if (command === "--tree") {
+      handleTree(args[1]);
       return;
     }
 
