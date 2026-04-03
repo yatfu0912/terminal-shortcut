@@ -19,6 +19,9 @@ Shell history is noisy, aliases are rigid, and project scripts are often scatter
 - Save template commands with variables such as `{{branch}}` or `{{service=api}}`
 - Learn commands from `zsh` or `bash` history to avoid manual cold start
 - Export or import command packs as portable JSON backups
+- Save and quickly navigate to frequently used directories with `st --cd`
+- Visualize directory structure with `st --tree [depth]`
+- Delete saved items directly from the picker with the Delete key
 
 ## Requirements
 
@@ -113,6 +116,14 @@ The project root is detected from the nearest parent directory that contains one
 - `compose.yml`
 - `compose.yaml`
 
+Directories are stored globally in:
+
+```text
+~/.config/st/directories.json
+```
+
+Directory storage tracks usage statistics (useCount, lastUsedAt) to show frequently used directories first.
+
 Examples:
 
 ```bash
@@ -163,6 +174,41 @@ Rules:
 - Variable syntax is `{{name}}` or `{{name=default}}`
 - Variable names must start with a letter
 - Repeated variables are prompted once and reused
+
+### Directory Management
+
+Save frequently used directories and navigate to them quickly:
+
+```bash
+st --add -d
+st --add -d ~/projects/my-app
+st --cd
+```
+
+The `st --cd` picker shows saved directories with usage statistics and lets you select one to navigate to.
+
+To integrate directory navigation with your shell, add the `st-cd` function to `~/.zshrc`:
+
+```bash
+st-cd() {
+  local dir=$(st --cd --pick)
+  if [ -n "$dir" ]; then
+    cd "$dir"
+  fi
+}
+```
+
+Then use `st-cd` to open the picker and change to the selected directory.
+
+You can also visualize directory structure with the tree command:
+
+```bash
+st --tree
+st --tree 3
+st --tree ~/projects/my-app 2
+```
+
+The tree command shows the directory structure with configurable depth (default: 2).
 
 ### Learn From History
 
