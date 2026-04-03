@@ -119,6 +119,13 @@ function buildZshInit() {
   [[ -n "$selected" ]] || return 0
   print -z -- "$selected"
 }
+
+st-cd() {
+  local selected
+  selected="$(command ${JSON.stringify(binPath)} --cd)" || return $?
+  [[ -n "$selected" ]] || return 0
+  cd "$selected"
+}
 `;
 }
 
@@ -398,6 +405,43 @@ function handleAddDirectory(dirPath) {
   }
 }
 
+async function handleCd() {
+  const directories = listDirectories();
+
+  if (directories.length === 0) {
+    process.stderr.write("No saved directories. Use st --add -d <path> first.\n");
+    process.exitCode = 1;
+    return;
+  }
+
+  // Convert directories to picker format
+  const dirCommands = directories.map((dir) => ({
+    text: dir.path,
+    storeFile: null,
+    scope: "directory",
+    createdAt: dir.createdAt,
+    lastUsedAt: dir.lastUsedAt,
+    useCount: dir.useCount,
+  }));
+
+  const onDelete = async (item) => {
+    const deleted = deleteDirectory(item.text);
+    if (deleted) {
+      process.stderr.write(`Deleted: ${item.text}\n`);
+    }
+    return deleted;
+  };
+
+  const selected = await runPicker(dirCommands, {}, { onDelete });
+
+  if (!selected) {
+    return;
+  }
+
+  markDirectoryUsed(selected.text);
+  process.stdout.write(`${selected.text}\n`);
+}
+
 async function main() {
   const parsed = parseCliArgs(process.argv.slice(2));
   const args = parsed.remaining;
@@ -449,6 +493,11 @@ async function main() {
 
     if (command === "--pick") {
       await handlePick();
+      return;
+    }
+
+    if (command === "--cd") {
+      await handleCd();
       return;
     }
 
