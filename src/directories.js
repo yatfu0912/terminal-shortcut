@@ -113,10 +113,93 @@ function sortDirectories(directories) {
   });
 }
 
+function listDirectories() {
+  const store = loadDirectoriesStore();
+  return sortDirectories(store.directories);
+}
+
+function addDirectory(inputPath) {
+  const resolvedPath = inputPath === "current" ? process.cwd() : path.resolve(inputPath);
+
+  if (!fs.existsSync(resolvedPath)) {
+    throw new Error(`Directory does not exist: ${resolvedPath}`);
+  }
+
+  const stats = fs.statSync(resolvedPath);
+  if (!stats.isDirectory()) {
+    throw new Error(`Not a directory: ${resolvedPath}`);
+  }
+
+  const store = loadDirectoriesStore();
+  const existing = store.directories.find((entry) => entry.path === resolvedPath);
+
+  if (existing) {
+    return {
+      added: false,
+      directory: existing,
+    };
+  }
+
+  const directory = normalizeDirectory({
+    path: resolvedPath,
+    createdAt: nowIso(),
+    lastUsedAt: null,
+    useCount: 0,
+  });
+
+  const nextDirectories = [...store.directories, directory];
+  saveDirectoriesStore({ ...store, directories: nextDirectories });
+
+  return {
+    added: true,
+    directory,
+  };
+}
+
+function deleteDirectory(dirPath) {
+  const store = loadDirectoriesStore();
+  const nextDirectories = store.directories.filter((entry) => entry.path !== dirPath);
+
+  if (nextDirectories.length === store.directories.length) {
+    return false;
+  }
+
+  saveDirectoriesStore({ ...store, directories: nextDirectories });
+  return true;
+}
+
+function markDirectoryUsed(dirPath) {
+  const store = loadDirectoriesStore();
+  const index = store.directories.findIndex((entry) => entry.path === dirPath);
+
+  if (index === -1) {
+    return false;
+  }
+
+  const updatedDirectory = {
+    ...store.directories[index],
+    lastUsedAt: nowIso(),
+    useCount: (store.directories[index].useCount || 0) + 1,
+  };
+
+  const nextDirectories = [
+    ...store.directories.slice(0, index),
+    updatedDirectory,
+    ...store.directories.slice(index + 1),
+  ];
+
+  saveDirectoriesStore({ ...store, directories: nextDirectories });
+  return true;
+}
+
 module.exports = {
+  addDirectory,
+  deleteDirectory,
   DIRECTORIES_FILE,
   defaultDirectoriesStore,
+  listDirectories,
   loadDirectoriesStore,
+  markDirectoryUsed,
   normalizeDirectory,
   normalizeDirectoriesStore,
   saveDirectoriesStore,
