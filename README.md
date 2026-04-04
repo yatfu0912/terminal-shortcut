@@ -21,7 +21,8 @@ Shell history is noisy, aliases are rigid, and project scripts are often scatter
 - Export or import command packs as portable JSON backups
 - Save and quickly navigate to frequently used directories with `st --cd`
 - Visualize directory structure with `st --tree [depth]`
-- Delete saved items directly from the picker with the Delete key
+- Multi-select items with Space key and batch delete with Delete key
+- Delete saved items directly from the picker interface
 
 ## Requirements
 
@@ -74,8 +75,10 @@ st --help
 1. Run `st`
 2. Type to filter commands
 3. Use the arrow keys to move
-4. Press `Enter` to select
-5. The selected command is inserted back into your `zsh` prompt
+4. Press `Space` to mark/unmark items for batch operations
+5. Press `Enter` to select (or execute batch delete if items are marked)
+6. Press `Delete` or `Fn+Backspace` to delete marked items
+7. The selected command is inserted back into your `zsh` prompt
 
 Press `Esc` or `Ctrl+C` to cancel.
 
@@ -85,6 +88,8 @@ Extra controls:
 - `Home` / `End` jump to the first or last result
 - `PageUp` / `PageDown` jump by one visible page
 - `Ctrl+U` clears the current query
+- `Space` toggles selection for batch operations
+- `Delete` or `Fn+Backspace` deletes all marked items
 
 ### Global vs Project Store
 

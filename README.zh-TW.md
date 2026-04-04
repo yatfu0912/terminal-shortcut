@@ -19,6 +19,10 @@ shell history 很吵，alias 太死，專案指令又常散落在不同地方。
 - 支援模板命令，例如 `{{branch}}` 或 `{{service=api}}`
 - 可從 `zsh` 或 `bash` history 學習高頻命令，減少手動建立資料庫的成本
 - 可把命令庫匯出或匯入為可攜式 JSON 備份
+- 儲存並快速導航到常用目錄，使用 `st --cd`
+- 用 `st --tree [深度]` 視覺化目錄結構
+- 用 Space 鍵多選項目，用 Delete 鍵批次刪除
+- 直接在 picker 介面中刪除已保存的項目
 
 ## 環境需求
 
@@ -71,8 +75,10 @@ st --help
 1. 執行 `st`
 2. 直接輸入文字篩選命令
 3. 用上下方向鍵切換
-4. 按 `Enter` 選擇
-5. 選中的命令會回到 `zsh` prompt
+4. 按 `Space` 標記/取消標記項目以進行批次操作
+5. 按 `Enter` 選擇（如果有標記項目則執行批次刪除）
+6. 按 `Delete` 或 `Fn+Backspace` 刪除已標記的項目
+7. 選中的命令會回到 `zsh` prompt
 
 按 `Esc` 或 `Ctrl+C` 可取消。
 
@@ -82,6 +88,8 @@ st --help
 - `Home` / `End` 可跳到第一筆或最後一筆
 - `PageUp` / `PageDown` 可整頁跳動
 - `Ctrl+U` 可清空目前查詢
+- `Space` 切換選取狀態以進行批次操作
+- `Delete` 或 `Fn+Backspace` 刪除所有已標記的項目
 
 ### 全域與專案命令庫
 
@@ -112,6 +120,14 @@ st --help
 - `docker-compose.yaml`
 - `compose.yml`
 - `compose.yaml`
+
+目錄資料全域儲存於：
+
+```text
+~/.config/st/directories.json
+```
+
+目錄儲存會追蹤使用統計（使用次數、最後使用時間），優先顯示常用目錄。
 
 範例：
 
@@ -164,6 +180,56 @@ st --project --add "docker logs {{service=api}} --tail {{lines=100}}"
 - 變數名稱必須以英文字母開頭
 - 同一變數重複出現時只會詢問一次
 
+### 目錄管理
+
+儲存常用目錄並快速導航：
+
+```bash
+st --add -d
+st --add -d ~/projects/my-app
+st --cd
+```
+
+`st --cd` picker 會顯示已儲存的目錄及使用統計，讓你選擇要導航到哪個目錄。
+
+要整合目錄導航到 shell，可將 `st-cd` 函式加入 `~/.zshrc`：
+
+```bash
+st-cd() {
+  local dir=$(st --cd --pick)
+  if [ -n "$dir" ]; then
+    cd "$dir"
+  fi
+}
+```
+
+然後使用 `st-cd` 開啟 picker 並切換到選定的目錄。
+
+你也可以用 tree 命令視覺化目錄結構：
+
+```bash
+st --tree
+st --tree 3
+st --tree ~/projects/my-app 2
+```
+
+tree 命令會顯示目錄結構，深度可自訂（預設：2）。
+
+## UI 主題
+
+terminal-shortcut 採用賽博龐克風格介面：
+
+- **柔和霓虹色** - 降低飽和度的青色、紫色和琥珀色，舒適觀看
+- **ASCII 藝術邊框** - 裝飾性標題和分隔線
+- **命令色彩編碼** - 依命令類型視覺化階層：
+  - 青色：專案範圍命令
+  - 紫色：帶變數的模板命令
+  - 琥珀色：從歷史學習的命令
+  - 白色：標準命令
+- **樣式化回饋** - 帶符號的彩色成功/錯誤訊息
+
+主題使用 256 色 ANSI 代碼以相容終端機。
+
 ### 從 History 學習
 
 從 shell history 匯入高頻命令：
@@ -182,6 +248,16 @@ st --project --learn
 - 只會匯入至少出現兩次的命令
 - 學習時會跳過 `st` 自己的命令
 - 匯入後的命令會標記為 `history` 來源，並保留使用統計
+
+## 截圖
+
+picker 介面特色：
+- ASCII 藝術標題與工具品牌
+- 色彩編碼的命令列表，具視覺階層
+- 頁尾的樣式化鍵盤快捷鍵
+- 反白選取高亮
+
+執行 `st --pick` 或直接 `st` 即可看到介面。
 
 ## 排序方式
 
